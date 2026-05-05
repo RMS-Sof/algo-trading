@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algorithmic Trading: Machines, Markets & Minds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=IBM+Plex+Mono:wght@300;400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #04090F;
+    --bg-dark: #070F1A;
+    --bg-card: #0B1624;
+    --bg-card2: #0E1E30;
+    --accent-green: #00FFB0;
+    --accent-cyan: #00C6FF;
+    --accent-gold: #FFD166;
+    --accent-red: #FF4560;
+    --accent-purple: #A78BFA;
+    --text-primary: #E8F4FD;
+    --text-muted: #5B7A96;
+    --text-dim: #3A5470;
+    --border: rgba(0,198,255,0.12);
+    --border-green: rgba(0,255,176,0.2);
+    --glow-green: 0 0 20px rgba(0,255,176,0.3);
+    --glow-cyan: 0 0 20px rgba(0,198,255,0.3);
+    --glow-gold: 0 0 20px rgba(255,209,102,0.3);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Mono', monospace;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+
+  /* ── SLIDE SHELL ── */
+  .deck { position: relative; width: 100vw; height: 100vh; }
+
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    padding: 0;
+    opacity: 0; pointer-events: none;
+    transform: translateX(60px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    overflow: hidden;
+  }
+  .slide.active {
+    opacity: 1; pointer-events: all;
+    transform: translateX(0);
+  }
+  .slide.exit {
+    opacity: 0; transform: translateX(-60px);
+  }
+
+  /* ── GRID BACKGROUND ── */
+  .slide::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,198,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,198,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SCANLINE OVERLAY ── */
+  .slide::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .slide-content {
+    position: relative; z-index: 1;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    padding: 36px 52px 28px;
+  }
+
+  /* ── PROGRESS BAR ── */
+  #progress-bar {
+    position: fixed; top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan));
+    transition: width 0.4s ease;
+    z-index: 100;
+    box-shadow: 0 0 10px var(--accent-cyan);
+  }
+
+  /* ── NAV DOTS ── */
+  #nav-dots {
+    position: fixed; bottom: 22px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 8px; z-index: 100;
+  }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .dot.active { background: var(--accent-cyan); transform: scale(1.4); box-shadow: var(--glow-cyan); }
+
+  /* ── NAV ARROWS ── */
+  .nav-arrow {
+    position: fixed; top: 50%; transform: translateY(-50%);
+    background: rgba(0,198,255,0.08);
+    border: 1px solid var(--border);
+    color: var(--accent-cyan);
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+    transition: all 0.3s;
+  }
+  .nav-arrow:hover { background: rgba(0,198,255,0.2); box-shadow: var(--glow-cyan); }
+  #btn-prev { left: 14px; }
+  #btn-next { right: 14px; }
+
+  /* ── SLIDE COUNTER ── */
+  #slide-counter {
+    position: fixed; top: 16px; right: 22px;
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; color: var(--text-muted);
+    z-index: 100;
+    letter-spacing: 2px;
+  }
+  #slide-counter span { color: var(--accent-cyan); }
+
+  /* ── TYPOGRAPHY ── */
+  .slide-tag {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px; letter-spacing: 4px;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    opacity: 0.8;
+  }
+
+  .slide-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+
+  .accent-green { color: var(--accent-green); }
+  .accent-cyan { color: var(--accent-cyan); }
+  .accent-gold { color: var(--accent-gold); }
+  .accent-red { color: var(--accent-red); }
+  .accent-purple { color: var(--accent-purple); }
+
+  /* ── DIVIDER ── */
+  .h-rule {
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent-cyan), transparent);
+    margin: 14px 0;
+    opacity: 0.4;
+  }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 4px;
+    font-size: 10px; letter-spacing: 1px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+  }
+  .badge-green { background: rgba(0,255,176,0.12); color: var(--accent-green); border: 1px solid rgba(0,255,176,0.3); }
+  .badge-cyan  { background: rgba(0,198,255,0.12); color: var(--accent-cyan);  border: 1px solid rgba(0,198,255,0.3); }
+  .badge-gold  { background: rgba(255,209,102,0.12); color: var(--accent-gold); border: 1px solid rgba(255,209,102,0.3); }
+  .badge-red   { background: rgba(255,69,96,0.12);  color: var(--accent-red);  border: 1px solid rgba(255,69,96,0.3); }
+  .badge-purple{ background: rgba(167,139,250,0.12);color: var(--accent-purple);border: 1px solid rgba(167,139,250,0.3);}
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(180deg, var(--accent-cyan), var(--accent-green));
+  }
+  .card-green::before { background: linear-gradient(180deg, var(--accent-green), var(--accent-cyan)); }
+  .card-gold::before  { background: var(--accent-gold); }
+  .card-red::before   { background: var(--accent-red); }
+  .card-purple::before{ background: var(--accent-purple); }
+
+  /* ═══════════════════════════════════
+     SLIDE 1 — TITLE
+  ═══════════════════════════════════ */
+  #s1 { background: radial-gradient(ellipse at 30% 50%, rgba(0,198,255,0.06) 0%, transparent 60%),
+                    radial-gradient(ellipse at 70% 30%, rgba(0,255,176,0.05) 0%, transparent 50%),
+                    var(--bg-deep); }
+
+  .title-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+  .ticker-tape {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent-green);
+    letter-spacing: 1px;
+    margin-bottom: 28px;
+    overflow: hidden;
+    white-space: nowrap;
+    display: flex; gap: 40px;
+  }
+  .ticker-tape span { display: inline-block; animation: ticker 20s linear infinite; }
+  @keyframes ticker { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+  .main-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(36px, 5.5vw, 62px);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -1px;
+  }
+
+  .sub-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(14px, 1.8vw, 20px);
+    color: var(--text-muted);
+    margin-top: 18px;
+    max-width: 580px;
+    line-height: 1.6;
+    font-weight: 400;
+  }
+
+  .presenter-line {
+    margin-top: 38px;
+    display: flex; gap: 40px;
+    font-size: 11px; color: var(--text-dim);
+    letter-spacing: 2px; text-transform: uppercase;
+  }
+  .presenter-line strong { color: var(--text-muted); }
+
+  .glow-circle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .gc1 { width: 400px; height: 400px; right: -80px; top: -80px;
+    background: radial-gradient(circle, rgba(0,198,255,0.06) 0%, transparent 70%); }
+  .gc2 { width: 300px; height: 300px; right: 160px; bottom: 20px;
+    background: radial-gradient(circle, rgba(0,255,176,0.05) 0%, transparent 70%); }
+
+  .market-stats { display: flex; gap: 24px; margin-top: 36px; flex-wrap: wrap; }
+  .mstat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 20px;
+    text-align: center;
+  }
+  .mstat .val { font-family: 'Orbitron'; font-size: 22px; font-weight: 700; }
+  .mstat .lbl { font-size: 9px; color: var(--text-muted); letter-spacing: 2px; margin-top: 4px; }
+
+  /* ═══════════════════════════════════
+     SLIDES 2+ — CONTENT HEADER
+  ═══════════════════════════════════ */
+  .content-header { margin-bottom: 20px; }
+  .content-header .slide-title { font-size: clamp(22px, 3vw, 34px); }
+
+  /* ── TWO COLUMN ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; flex: 1; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; flex: 1; }
+
+  /* ── ALGORITHM TABLE ── */
+  .algo-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .algo-table th {
+    font-family: 'Orbitron'; font-size: 9px; letter-spacing: 2px;
+    color: var(--accent-cyan); text-transform: uppercase;
+    padding: 10px 14px; text-align: left;
+    border-bottom: 1px solid rgba(0,198,255,0.2);
+  }
+  .algo-table td {
+    padding: 9px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  .algo-table tr:hover td { background: rgba(0,198,255,0.04); }
+  .algo-name { font-weight: 600; color: var(--text-primary); }
+  .complexity-pill {
+    font-family: 'IBM Plex Mono';
+    font-size: 11px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px;
+    display: inline-block;
+  }
+  .cp-o1   { background:rgba(0,255,176,0.15); color:var(--accent-green); }
+  .cp-olog { background:rgba(0,198,255,0.15); color:var(--accent-cyan); }
+  .cp-on   { background:rgba(255,209,102,0.15); color:var(--accent-gold); }
+  .cp-onlog{ background:rgba(255,209,102,0.15); color:var(--accent-gold); }
+  .cp-on2  { background:rgba(255,69,96,0.15); color:var(--accent-red); }
+  .cp-exp  { background:rgba(167,139,250,0.15); color:var(--accent-purple); }
+
+  /* ── PROS CONS ── */
+  .pc-list { list-style: none; font-size: 12.5px; line-height: 1.6; }
+  .pc-list li { padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; gap: 10px; }
+  .pc-list li:last-child { border-bottom: none; }
+  .pc-icon { flex-shrink: 0; font-size: 14px; }
+
+  /* ── STAT BOXES ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+  .stat-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+  }
+  .stat-box .big { font-family: 'Orbitron'; font-size: 28px; font-weight: 700; }
+  .stat-box .sm  { font-size: 10px; color: var(--text-muted); letter-spacing: 1px; margin-top: 6px; }
+
+  /* ── COMPARISON GRID ── */
+  .cmp-row {
+    display: grid; grid-template-columns: 1fr 2fr 2fr;
+    gap: 0; font-size: 12px;
+  }
+  .cmp-row > div { padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .cmp-row > div:nth-child(1) { color: var(--text-muted); font-size: 11px; display:flex; align-items:center; }
+  .cmp-row > div:nth-child(2) { border-left: 1px solid rgba(255,255,255,0.05); }
+  .cmp-row > div:nth-child(3) { border-left: 1px solid rgba(255,255,255,0.05); }
+  .cmp-header > div {
+    font-family: 'Orbitron'; font-size: 10px; letter-spacing: 2px;
+    padding: 10px 14px;
+    border-bottom: 2px solid rgba(0,198,255,0.3);
+  }
+  .cmp-header > div:nth-child(2) { color: var(--accent-cyan); }
+  .cmp-header > div:nth-child(3) { color: var(--accent-gold); }
+
+  /* ── AI NEURAL VIZ ── */
+  .nn-container { display:flex; align-items:center; justify-content:center; flex:1; }
+
+  /* ── CONCLUSION QUOTE ── */
+  .big-quote {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(18px, 2.4vw, 28px);
+    font-weight: 800;
+    line-height: 1.35;
+    color: var(--text-primary);
+  }
+  .big-quote em { color: var(--accent-green); font-style: normal; }
+
+  /* ── RISK METER ── */
+  .risk-bar { height: 10px; border-radius: 6px; background: var(--bg-card2); margin-top: 6px; overflow: hidden; }
+  .risk-fill { height: 100%; border-radius: 6px; }
+
+  /* PULSE ANIMATION */
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes blink  { 0%,100%{opacity:1} 49%{opacity:1} 50%{opacity:0} 99%{opacity:0} }
+
+  .slide.active .card  { animation: fadeUp 0.5s ease forwards; }
+  .slide.active .card:nth-child(2) { animation-delay:0.08s; }
+  .slide.active .card:nth-child(3) { animation-delay:0.16s; }
+  .slide.active .card:nth-child(4) { animation-delay:0.24s; }
+
+  /* LIVE DOT */
+  .live-dot {
+    display:inline-block; width:7px; height:7px;
+    border-radius:50%; background:var(--accent-green);
+    animation: pulse 1.5s ease-in-out infinite;
+    margin-right:6px; vertical-align:middle;
+    box-shadow: var(--glow-green);
+  }
+
+  /* ── SLIDE-SPECIFIC ── */
+  #s2 { background: var(--bg-deep); }
+  #s3, #s4 { background: var(--bg-deep); }
+  #s5 { background: var(--bg-deep); }
+  #s6 { background: var(--bg-deep); }
+  #s7 { background: var(--bg-deep); }
+  #s8, #s9 { background: radial-gradient(ellipse at 80% 20%, rgba(167,139,250,0.06) 0%, transparent 50%), var(--bg-deep); }
+  #s10 { background: var(--bg-deep); }
+  #s11 { background: radial-gradient(ellipse at 40% 60%, rgba(255,69,96,0.06) 0%, transparent 60%), var(--bg-deep); }
+  #s12 { background: radial-gradient(ellipse at 50% 50%, rgba(0,255,176,0.05) 0%, transparent 60%), var(--bg-deep); }
+
+  .section-bg-label {
+    position: absolute; bottom: 32px; right: 52px;
+    font-family: 'Orbitron'; font-size: 100px; font-weight: 900;
+    color: rgba(0,198,255,0.03); letter-spacing: -4px;
+    pointer-events: none; z-index: 0; line-height: 1;
+  }
+
+  .small-text { font-size: 11.5px; color: var(--text-muted); line-height: 1.7; }
+
+  .chart-bar-wrap { display:flex; flex-direction:column; gap:8px; }
+  .cbar-row { display:flex; align-items:center; gap:10px; font-size:11px; }
+  .cbar-label { width: 130px; flex-shrink:0; color:var(--text-muted); }
+  .cbar-outer { flex:1; height:14px; background:var(--bg-card2); border-radius:4px; overflow:hidden; }
+  .cbar-inner { height:100%; border-radius:4px; }
+  .cbar-val { width:50px; text-align:right; font-family:'Orbitron'; font-size:11px; }
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<div id="slide-counter">SLIDE <span id="cur">01</span> / <span id="tot">12</span></div>
+
+<button class="nav-arrow" id="btn-prev">&#8592;</button>
+<button class="nav-arrow" id="btn-next">&#8594;</button>
+
+<div id="nav-dots"></div>
+
+<div class="deck" id="deck">
+
+  <!-- ══════════════════════════════════
+       SLIDE 1 — TITLE
+  ══════════════════════════════════ -->
+  <div class="slide active" id="s1">
+    <div class="slide-content">
+      <div class="glow-circle gc1"></div>
+      <div class="glow-circle gc2"></div>
+
+      <div class="ticker-tape">
+        <span>AAPL +1.23% &nbsp;|&nbsp; TSLA -0.87% &nbsp;|&nbsp; NVDA +3.41% &nbsp;|&nbsp; AMZN +0.66% &nbsp;|&nbsp; MSFT +1.12% &nbsp;|&nbsp; BTC +2.34% &nbsp;|&nbsp; SPY +0.88% &nbsp;|&nbsp; QQQ +1.05% &nbsp;|&nbsp; GOOGL -0.31% &nbsp;|&nbsp; META +2.10% &nbsp;&nbsp;&nbsp; AAPL +1.23% &nbsp;|&nbsp; TSLA -0.87% &nbsp;|&nbsp; NVDA +3.41% &nbsp;|&nbsp; AMZN +0.66% &nbsp;|&nbsp; MSFT +1.12% &nbsp;|&nbsp; BTC +2.34% &nbsp;|&nbsp; SPY +0.88% &nbsp;|&nbsp; QQQ +1.05% &nbsp;|&nbsp; GOOGL -0.31% &nbsp;|&nbsp; META +2.10%</span>
+      </div>
+
+      <div class="title-wrap">
+        <div class="slide-tag"><span class="live-dot"></span>Computer Science &amp; Finance Symposium — 2025</div>
+        <div class="main-title">
+          <span class="accent-cyan">Algorithmic</span><br>
+          <span class="accent-green">Trading</span><br>
+          <span style="font-size:0.55em; color:var(--text-muted); letter-spacing:2px;">MACHINES · MARKETS · MINDS</span>
+        </div>
+        <div class="sub-title">
+          A deep-dive into trading algorithms, computational complexity, AI frontiers, and the irreplaceable role of human judgment in modern financial markets.
+        </div>
+
+        <div class="market-stats">
+          <div class="mstat"><div class="val accent-green">$6.6T</div><div class="lbl">Daily FX Volume</div></div>
+          <div class="mstat"><div class="val accent-cyan">73%</div><div class="lbl">Algo Share of US Equity</div></div>
+          <div class="mstat"><div class="val accent-gold">1μs</div><div class="lbl">HFT Reaction Time</div></div>
+          <div class="mstat"><div class="val accent-purple">2048</div><div class="lbl">Token Context — LLM Agents</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 2 — WHAT IS ALGO TRADING
+  ══════════════════════════════════ -->
+  <div class="slide" id="s2">
+    <div class="slide-content">
+      <div class="section-bg-label">02</div>
+      <div class="content-header">
+        <div class="slide-tag">Introduction</div>
+        <div class="slide-title">What Is <span class="accent-cyan">Algorithmic</span> Trading?</div>
+        <div class="h-rule"></div>
+      </div>
+
+      <div class="two-col" style="align-items:start;">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div style="font-family:'Orbitron';font-size:11px;color:var(--accent-cyan);letter-spacing:2px;margin-bottom:8px;">DEFINITION</div>
+            <div class="small-text">
+              Algorithmic trading is the use of <strong style="color:var(--text-primary)">computer programs executing pre-defined rules</strong> to place buy/sell orders in financial markets — operating at speeds and scales impossible for humans.
+            </div>
+          </div>
+          <div class="card card-green">
+            <div style="font-family:'Orbitron';font-size:11px;color:var(--accent-green);letter-spacing:2px;margin-bottom:8px;">CORE MECHANICS</div>
+            <ul class="pc-list">
+              <li><span class="pc-icon accent-green">▸</span><span>Market data ingestion (Level 1 &amp; 2 order book)</span></li>
+              <li><span class="pc-icon accent-green">▸</span><span>Signal generation via mathematical models</span></li>
+              <li><span class="pc-icon accent-green">▸</span><span>Order routing through Smart Order Router (SOR)</span></li>
+              <li><span class="pc-icon accent-green">▸</span><span>Execution + real-time risk monitoring</span></li>
+              <li><span class="pc-icon accent-green">▸</span><span>Post-trade analytics &amp; feedback loop</span></li>
+            </ul>
+          </div>
+          <div class="card card-gold">
+            <div style="font-family:'Orbitron';font-size:11px;color:var(--accent-gold);letter-spacing:2px;margin-bottom:8px;">HISTORY SNAPSHOT</div>
+            <div class="small-text">
+              1970s: NYSE DOT system → 1987: Programme Trading triggers Black Monday → 2000s: Decimalization + ECNs → 2010: Flash Crash (HFT) → 2020s: AI/ML-driven quant funds
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="stat-box"><div class="big accent-cyan">73%</div><div class="sm">US EQUITY TRADES ARE ALGO</div></div>
+            <div class="stat-box"><div class="big accent-green">60%</div><div class="sm">EUROPEAN MKT ALGO SHARE</div></div>
+            <div class="stat-box"><div class="big accent-gold">400ms</div><div class="sm">HUMAN REACTION TIME</div></div>
+            <div class="stat-box"><div class="big accent-purple">&lt;1μs</div><div class="sm">HFT EXECUTION SPEED</div></div>
+          </div>
+          <div class="card card-purple">
+            <div style="font-family:'Orbitron';font-size:11px;color:var(--accent-purple);letter-spacing:2px;margin-bottom:8px;">ALGO PIPELINE</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;">
+              <div class="badge badge-cyan">DATA FEED</div>
+              <span style="color:var(--text-dim)">→</span>
+              <div class="badge badge-green">SIGNAL</div>
+              <span style="color:var(--text-dim)">→</span>
+              <div class="badge badge-gold">STRATEGY</div>
+              <span style="color:var(--text-dim)">→</span>
+              <div class="badge badge-purple">EXECUTE</div>
+              <span style="color:var(--text-dim)">→</span>
+              <div class="badge badge-red">MONITOR</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-family:'Orbitron';font-size:11px;color:var(--text-muted);letter-spacing:2px;margin-bottom:8px;">KEY REGULATORY FRAMEWORKS</div>
+            <div class="small-text">MiFID II (EU) · SEC Rule 15c3-5 · Dodd-Frank · SEBI Algo Guidelines — all mandate audit trails, kill switches &amp; pre-trade risk controls.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 3 — ALGORITHMS PART 1
+  ══════════════════════════════════ -->
+  <div class="slide" id="s3">
+    <div class="slide-content">
+      <div class="section-bg-label">03</div>
+      <div class="content-header">
+        <div class="slide-tag">Core Algorithms — Part I</div>
+        <div class="slide-title">Execution &amp; <span class="accent-green">Market-Making</span> Algorithms</div>
+        <div class="h-rule"></div>
+      </div>
+
+      <div style="flex:1;overflow:auto;">
+        <table class="algo-table">
+          <thead>
+            <tr>
+              <th>ALGORITHM</th>
+              <th>MECHANISM</th>
+              <th>TIME COMPLEXITY</th>
+              <th>SPACE</th>
+              <th>USE CASE</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="algo-name">TWAP</span><br><span style="font-size:10px;color:var(--text-dim)">Time-Weighted Avg Price</span></td>
+              <td class="small-text">Splits order into N equal slices over time interval T. Minimises market impact via uniform distribution.</td>
+              <td><span class="complexity-pill cp-on">O(N)</span></td>
+              <td><span class="complexity-pill cp-o1">O(1)</span></td>
+              <td><span class="badge badge-cyan">EXECUTION</span></td>
+            </tr>
+            <tr>
+              <td><span class="algo-name">VWAP</span><br><span style="font-size:10px;color:var(--text-dim)">Volume-Weighted Avg Price</span></td>
+              <td class="small-text">Slices order proportional to historical volume profile. Benchmarks vs intraday VWAP curve.</td>
+              <td><span class="complexity-pill cp-on">O(N)</span></td>
+              <td><span class="complexity-pill cp-on">O(N)</span></td>
+              <td><span class="badge badge-cyan">EXECUTION</span></td>
+            </tr>
+            <tr>
+              <td><span class="algo-name">Implementation Shortfall</span><br><span style="font-size:10px;color:var(--text-dim)">IS / Arrival Price</span></td>
+              <td class="small-text">Minimises slippage between decision price and fill price via dynamic trade schedule optimisation.</td>
+              <td><span class="complexity-pill cp-onlog">O(N log N)</span></td>
+              <td><span class="complexity-pill cp-on">O(N)</span></td>
+              <td><span class="badge badge-gold">OPTIMAL EXEC</span></td>
+            </tr>
+            <tr>
+              <td><span class="algo-name">Market Making</span><br><span style="font-size:10px;color:var(--text-dim)">Quote-Driven / Avellaneda-Stoikov</span></td>
+              <td class="small-text">Continuously posts bid/ask quotes. Profit from bid-ask spread. Manages inventory risk via stochastic control equations.</td>
+              <td><span class="complexity-pill cp-o1">O(1) per tick</span></td>
+              <td><span class="complexity-pill cp-o1">O(1)</span></td>
+              <td><span class="badge badge-green">LIQUIDITY</span></td>
+            </tr>
+            <tr>
+              <td><span class="algo-name">Iceberg / Reserve</span><br><span style="font-size:10px;color:var(--text-dim)">Hidden Order</span></td>
+              <td class="small-text">Shows only partial order size on book. Reduces information leakage &amp; front-running by HFTs.</td>
+              <td><span class="complexity-pill cp-on">O(N)</span></td>
+              <td><span class="complexity-pill cp-o1">O(1)</span></td>
+              <td><span class="badge badge-purple">STEALTH EXEC</span></td>
+            </tr>
+            <tr>
+              <td><span class="algo-name">POV / Participation</span><br><span style="font-size:10px;color:var(--text-dim)">Percentage of Volume</span></td>
+              <td class="small-text">Trades a fixed % of market volume in real-time. Adapts order rate to current liquidity levels.</td>
+              <td><span class="complexity-pill cp-on">O(N)</span></td>
+              <td><span class="complexity-pill cp-o1">O(1)</span></td>
+              <td><span class="badge badge-cyan">EXECUTION</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <span style="font-size:10px;color:var(--text-dim);letter-spacing:1px;">COMPLEXITY SCALE:</span>
+        <span class="complexity-pill cp-o1">O(1) — Constant</span>
+        <span class="complexity-pill cp-on">O(N) — Linear</span>
+        <span class="complexity-pill cp-onlog">O(N log N) — Linearithmic</span>
+        <span class="complexity-pill cp-on2">O(N²) — Quadratic</span>
+        <span class="complexity-pill cp-exp">O(2ᴺ) — Exponential</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 4 — ALGORITHMS PART 2
+  ══════════════════════════════════ -->
+  <div class="slide" id="s4">
+    <div class="slide-content">
+      <div class="section-bg-label">04</div>
+      <div class="content-header">
+        <div class="slide-tag">Core Algorithms — Part II</div>
+        <div class="slide-title">Strategy &amp; <span class="accent-cyan">Alpha-Generation</span> Algorithms</div>
+        <div class="h-rule"></div>
+      </div>
+
+      <div style="flex:1;overflow:auto;">
+        <table class="algo-table">
+          <thead>
+            <tr>
+              <th>ALGORITHM</th>
+              <th>MECHANISM</th>
+              <th>TIME COMPLEXITY</th>
+              <th>SPACE</th>
+              <th>CATEGORY</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="algo-name">Statistical Arbitrage</span><br><span style="font-size:10px;color:var(--text-dim)">Pairs / Cointegration</span></td>
+              <td class="small-text">Cointegration test (Johansen / ADF) identifies mean-reverting spread. Enter when Z-score &gt; 2σ, exit at convergence.</td>
+              <td><span class="complexity-pill cp-on2">O(N²)</span></td>
+              <td><span class="complexity-pill cp-on">O(N)</span></td>
+              <td><span class="badge badge-green">ARBITRAGE</span></td>
+            </tr>
+            <tr>
+              <td><span class="algo-name">Momentum / Trend</span><br><span style="font-size:10px;color:var(--text-dim)">Moving Average Crossover</span></td>
+              <td class="small-text">Fast MA (e.g. EMA-20) crosses slow MA (EMA-200). Long on golden cross, short on death cross. Kalman filter variant improves signal.</td>
+              <td><span class="complexity-pill cp-on">O(N)</span></td>
+              <td><span class="complexity-pill cp-on">O(N)</span></td>
+              <td><span class="badge badge-cyan">TREND</span></td>
+            </tr>
+            <tr>
+              <td><span class="algo-name">Mean Reversion</span><br><span style="font-size:10px;color:var(--text-dim)">Bollinger Bands / RSI</span></td>
+              <td class="small-text">Exploits price oscillation around statistical mean. Sells overbought (RSI&gt;70), buys oversold (RSI&lt;30). Ornstein-Uhlenbeck process models reversion.</td>
+              <td><span class="complexity-pill cp-on">O(N)</span></td>
+              <td><span class="complexity-pill cp-on">O(W)</span></td>
+              <td><span class="badge badge-gold">REVERSION</span></td>
+            </tr>
+            <tr>
+              <td><span class="algo-name">HFT — Latency Arbitrage</span><br><span style="font-size:10px;color:var(--text-dim)">Colocation + FPGA</span></td>
+              <td class="small-text">Exploits microsecond price discrepancies across exchanges. Uses FPGA hardware, kernel bypass (DPDK), and co-location for &lt;1μs round-trip.</td>
+              <td><span class="complexity-pill cp-o1">O(1)</span></td>
+              <td><span class="complexity-pill cp-o1">O(1)</span></td>
+              <td><span class="badge badge-red">HFT</span></td>
+            </tr>
+            <tr>
+              <td><span class="algo-name">Portfolio Optimisation</span><br><span style="font-size:10px;color:var(--text-dim)">Markowitz / Black-Litterman</span></td>
+              <td class="small-text">Quadratic programming minimises portfolio variance at given return. Efficient frontier computed via SLSQP or interior-point methods.</td>
+              <td><span class="complexity-pill cp-on2">O(N³)</span></td>
+              <td><span class="complexity-pill cp-on2">O(N²)</span></td>
+              <td><span class="badge badge-purple">ALLOCATION</span></td>
+            </tr>
+            <tr>
+              <td><span class="algo-name">Genetic Algorithm</span><br><span style="font-size:10px;color:var(--text-dim)">Evolutionary Strategy Search</span></td>
+              <td class="small-text">Evolves population of trading rules via selection, crossover, mutation. Fitness = Sharpe ratio. Used to discover non-linear alpha signals.</td>
+              <td><span class="complexity-pill cp-exp">O(G·P·N)</span></td>
+              <td><span class="complexity-pill cp-on">O(P·N)</span></td>
+              <td><span class="badge badge-purple">EVOLUTIONARY</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span style="font-size:10px;color:var(--text-dim)">G=Generations · P=Population · N=Data points · W=Window size</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 5 — COMPLEXITY COMPARISON
+  ══════════════════════════════════ -->
+  <div class="slide" id="s5">
+    <div class="slide-content">
+      <div class="section-bg-label">05</div>
+      <div class="content-header">
+        <div class="slide-tag">Computational Analysis</div>
+        <div class="slide-title">Algorithm <span class="accent-gold">Complexity</span> Comparison</div>
+        <div class="h-rule"></div>
+      </div>
+
+      <div class="two-col" style="align-items:start;gap:20px;">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card" style="padding:14px 16px;">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-gold);letter-spacing:2px;margin-bottom:12px;">LATENCY BENCHMARK (μs per decision)</div>
+            <div class="chart-bar-wrap">
+              <div class="cbar-row"><div class="cbar-label">HFT Latency Arb</div><div class="cbar-outer"><div class="cbar-inner" style="width:8%;background:var(--accent-green);"></div></div><div class="cbar-val accent-green">&lt;1μs</div></div>
+              <div class="cbar-row"><div class="cbar-label">Market Making</div><div class="cbar-outer"><div class="cbar-inner" style="width:15%;background:var(--accent-cyan);"></div></div><div class="cbar-val accent-cyan">5μs</div></div>
+              <div class="cbar-row"><div class="cbar-label">TWAP / POV</div><div class="cbar-outer"><div class="cbar-inner" style="width:30%;background:var(--accent-cyan);"></div></div><div class="cbar-val accent-cyan">1ms</div></div>
+              <div class="cbar-row"><div class="cbar-label">VWAP / IS</div><div class="cbar-outer"><div class="cbar-inner" style="width:35%;background:var(--accent-gold);"></div></div><div class="cbar-val accent-gold">5ms</div></div>
+              <div class="cbar-row"><div class="cbar-label">Momentum/MR</div><div class="cbar-outer"><div class="cbar-inner" style="width:50%;background:var(--accent-gold);"></div></div><div class="cbar-val accent-gold">50ms</div></div>
+              <div class="cbar-row"><div class="cbar-label">Stat Arbitrage</div><div class="cbar-outer"><div class="cbar-inner" style="width:65%;background:var(--accent-red);"></div></div><div class="cbar-val accent-red">500ms</div></div>
+              <div class="cbar-row"><div class="cbar-label">Portfolio Opt.</div><div class="cbar-outer"><div class="cbar-inner" style="width:80%;background:var(--accent-red);"></div></div><div class="cbar-val accent-red">5s</div></div>
+              <div class="cbar-row"><div class="cbar-label">Genetic Algo</div><div class="cbar-outer"><div class="cbar-inner" style="width:95%;background:var(--accent-purple);"></div></div><div class="cbar-val accent-purple">min+</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="card">
+              <div style="font-size:10px;color:var(--accent-green);letter-spacing:1px;margin-bottom:8px;">BEST COMPLEXITY</div>
+              <div style="font-family:'Orbitron';font-size:22px;font-weight:700;color:var(--accent-green);">O(1)</div>
+              <div class="small-text" style="margin-top:4px;">Market Making &amp; HFT per tick — constant time decisions regardless of market size</div>
+            </div>
+            <div class="card card-red">
+              <div style="font-size:10px;color:var(--accent-red);letter-spacing:1px;margin-bottom:8px;">HEAVIEST COMPLEXITY</div>
+              <div style="font-family:'Orbitron';font-size:22px;font-weight:700;color:var(--accent-red);">O(N³)</div>
+              <div class="small-text" style="margin-top:4px;">Portfolio optimisation matrix inversion — quadratic programming with N assets</div>
+            </div>
+          </div>
+          <div class="card card-gold">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-gold);letter-spacing:2px;margin-bottom:10px;">SPACE-TIME TRADEOFFS</div>
+            <table style="width:100%;font-size:11.5px;border-collapse:collapse;">
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                <td style="padding:5px 0;color:var(--text-muted);">TWAP/VWAP</td>
+                <td><span class="complexity-pill cp-on" style="font-size:10px;">T: O(N)</span></td>
+                <td><span class="complexity-pill cp-o1" style="font-size:10px;">S: O(1)</span></td>
+                <td style="font-size:10px;color:var(--text-dim);">Low overhead</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                <td style="padding:5px 0;color:var(--text-muted);">Stat Arb</td>
+                <td><span class="complexity-pill cp-on2" style="font-size:10px;">T: O(N²)</span></td>
+                <td><span class="complexity-pill cp-on" style="font-size:10px;">S: O(N)</span></td>
+                <td style="font-size:10px;color:var(--text-dim);">Memory intensive</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                <td style="padding:5px 0;color:var(--text-muted);">Portfolio Opt</td>
+                <td><span class="complexity-pill cp-on2" style="font-size:10px;">T: O(N³)</span></td>
+                <td><span class="complexity-pill cp-on2" style="font-size:10px;">S: O(N²)</span></td>
+                <td style="font-size:10px;color:var(--text-dim);">Scales poorly</td>
+              </tr>
+              <tr>
+                <td style="padding:5px 0;color:var(--text-muted);">Genetic Algo</td>
+                <td><span class="complexity-pill cp-exp" style="font-size:10px;">T: O(G·P·N)</span></td>
+                <td><span class="complexity-pill cp-on" style="font-size:10px;">S: O(P·N)</span></td>
+                <td style="font-size:10px;color:var(--text-dim);">Parallel friendly</td>
+              </tr>
+            </table>
+          </div>
+          <div class="card">
+            <div style="font-size:10px;color:var(--text-muted);letter-spacing:1px;margin-bottom:6px;">HARDWARE ACCELERATION NOTE</div>
+            <div class="small-text">FPGA pipelines reduce HFT to <strong style="color:var(--text-primary)">hardware latency only</strong>. GPU clusters (CUDA) parallelize portfolio optimisation from O(N³) → effective O(N²) via batched BLAS operations.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 6 — ALGO vs HUMAN PROS
+  ══════════════════════════════════ -->
+  <div class="slide" id="s6">
+    <div class="slide-content">
+      <div class="section-bg-label">06</div>
+      <div class="content-header">
+        <div class="slide-tag">Comparative Analysis</div>
+        <div class="slide-title">Algo Trading <span class="accent-green">Advantages</span> over Human Trading</div>
+        <div class="h-rule"></div>
+      </div>
+
+      <div class="two-col" style="align-items:start;">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card card-green">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-green);letter-spacing:2px;margin-bottom:10px;">⚡ ALGORITHMIC TRADING PROS</div>
+            <ul class="pc-list">
+              <li><span class="pc-icon accent-green">✦</span><span><strong style="color:var(--text-primary)">Speed:</strong> Sub-microsecond execution vs. 400ms+ human reaction time</span></li>
+              <li><span class="pc-icon accent-green">✦</span><span><strong style="color:var(--text-primary)">Emotionless:</strong> Zero fear, greed, or cognitive bias — pure logic execution</span></li>
+              <li><span class="pc-icon accent-green">✦</span><span><strong style="color:var(--text-primary)">Scale:</strong> Simultaneously monitors 10,000+ instruments across all global exchanges</span></li>
+              <li><span class="pc-icon accent-green">✦</span><span><strong style="color:var(--text-primary)">Consistency:</strong> Executes the same strategy flawlessly 24/7/365 without fatigue</span></li>
+              <li><span class="pc-icon accent-green">✦</span><span><strong style="color:var(--text-primary)">Backtesting:</strong> Rigorous historical simulation over decades of data before going live</span></li>
+              <li><span class="pc-icon accent-green">✦</span><span><strong style="color:var(--text-primary)">Cost:</strong> Reduced transaction costs via optimal order routing &amp; minimal slippage</span></li>
+              <li><span class="pc-icon accent-green">✦</span><span><strong style="color:var(--text-primary)">Arbitrage:</strong> Captures fleeting &lt;1ms price inefficiencies humans physically cannot</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--text-muted);letter-spacing:2px;margin-bottom:10px;">👤 HUMAN TRADING ADVANTAGES</div>
+            <ul class="pc-list">
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Context Awareness:</strong> Understands geopolitical events, narratives, &amp; qualitative signals</span></li>
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Adaptability:</strong> Rapidly adjusts to regime changes &amp; unprecedented black-swan events</span></li>
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Judgment:</strong> Interprets ambiguous signals, earnings call tone, CEO body language</span></li>
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Network &amp; Intel:</strong> Expert networks, channel checks, on-the-ground intelligence</span></li>
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Regulatory:</strong> Better navigation of complex legal and ethical grey areas</span></li>
+            </ul>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="stat-box">
+              <div class="big accent-green">0</div>
+              <div class="sm">EMOTIONAL TRADES BY ALGO</div>
+            </div>
+            <div class="stat-box">
+              <div class="big accent-cyan">100%</div>
+              <div class="sm">RULE-BASED CONSISTENCY</div>
+            </div>
+            <div class="stat-box">
+              <div class="big accent-gold">10K+</div>
+              <div class="sm">INSTRUMENTS MONITORED</div>
+            </div>
+            <div class="stat-box">
+              <div class="big accent-purple">30%</div>
+              <div class="sm">LOWER TRANSACTION COSTS</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 7 — ALGO vs HUMAN CONS
+  ══════════════════════════════════ -->
+  <div class="slide" id="s7">
+    <div class="slide-content">
+      <div class="section-bg-label">07</div>
+      <div class="content-header">
+        <div class="slide-tag">Comparative Analysis</div>
+        <div class="slide-title">Risks &amp; <span class="accent-red">Limitations</span> — Full Comparison</div>
+        <div class="h-rule"></div>
+      </div>
+
+      <div style="flex:1;">
+        <div class="cmp-row cmp-header">
+          <div>DIMENSION</div>
+          <div>🤖 ALGORITHMIC TRADING</div>
+          <div>👤 HUMAN TRADING</div>
+        </div>
+        <div class="cmp-row">
+          <div>Speed</div>
+          <div><span class="accent-green">✔ Sub-microsecond; FPGA hardware</span></div>
+          <div><span class="accent-red">✘ 400ms+ reaction time; limited</span></div>
+        </div>
+        <div class="cmp-row">
+          <div>Emotion</div>
+          <div><span class="accent-green">✔ Zero cognitive bias by design</span></div>
+          <div><span class="accent-red">✘ Fear, greed, overconfidence, FOMO</span></div>
+        </div>
+        <div class="cmp-row">
+          <div>Scale</div>
+          <div><span class="accent-green">✔ 10,000+ instruments simultaneously</span></div>
+          <div><span class="accent-red">✘ Cognitively limited to few positions</span></div>
+        </div>
+        <div class="cmp-row">
+          <div>Adaptability</div>
+          <div><span class="accent-red">✘ Fails in novel / out-of-sample regimes</span></div>
+          <div><span class="accent-green">✔ Quickly pivots in unprecedented events</span></div>
+        </div>
+        <div class="cmp-row">
+          <div>Black Swans</div>
+          <div><span class="accent-red">✘ Flash crashes: 2010, 2013, 2020 COVID</span></div>
+          <div><span class="accent-gold">~ Mixed; panic but also intuition</span></div>
+        </div>
+        <div class="cmp-row">
+          <div>Setup Cost</div>
+          <div><span class="accent-red">✘ High — infra, data, quant talent, colo</span></div>
+          <div><span class="accent-green">✔ Low barrier to entry; intuition-based</span></div>
+        </div>
+        <div class="cmp-row">
+          <div>Transparency</div>
+          <div><span class="accent-red">✘ "Black box" — hard to explain decisions</span></div>
+          <div><span class="accent-green">✔ Decision rationale explainable &amp; auditable</span></div>
+        </div>
+        <div class="cmp-row">
+          <div>Systemic Risk</div>
+          <div><span class="accent-red">✘ Correlated algos amplify market crashes</span></div>
+          <div><span class="accent-gold">~ Individual risk; less systemic</span></div>
+        </div>
+        <div class="cmp-row">
+          <div>Qualitative</div>
+          <div><span class="accent-red">✘ Cannot read earnings call tone or intent</span></div>
+          <div><span class="accent-green">✔ Expert channel checks &amp; intuition</span></div>
+        </div>
+        <div class="cmp-row">
+          <div>Regulatory</div>
+          <div><span class="accent-red">✘ Market manipulation scrutiny (layering)</span></div>
+          <div><span class="accent-gold">~ Better ethical navigation capacity</span></div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;" class="card card-red">
+        <span style="font-size:10px;color:var(--accent-red);letter-spacing:1px;">⚠ NOTABLE FAILURES: </span>
+        <span class="small-text">2010 Flash Crash (Dow -1000pts in 20min) · 2012 Knight Capital ($440M loss in 45min) · 2013 Goldman Sachs options algo · 2020 COVID vol spike cascade</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 8 — AI TRADING 1
+  ══════════════════════════════════ -->
+  <div class="slide" id="s8">
+    <div class="slide-content">
+      <div class="section-bg-label">08</div>
+      <div class="content-header">
+        <div class="slide-tag">AI in Trading — Part I</div>
+        <div class="slide-title">Machine Learning <span class="accent-purple">Strategies</span> in Finance</div>
+        <div class="h-rule"></div>
+      </div>
+
+      <div class="two-col" style="align-items:start;">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card card-purple">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-purple);letter-spacing:2px;margin-bottom:10px;">SUPERVISED LEARNING</div>
+            <ul class="pc-list">
+              <li><span class="pc-icon accent-purple">▸</span><span><strong style="color:var(--text-primary)">Random Forest / XGBoost:</strong> O(N log N) — Classifies up/down moves from 200+ features. Used by Two Sigma, DE Shaw.</span></li>
+              <li><span class="pc-icon accent-purple">▸</span><span><strong style="color:var(--text-primary)">SVM:</strong> O(N²–N³) — Hyperplane separation for regime classification. Works with small datasets.</span></li>
+              <li><span class="pc-icon accent-purple">▸</span><span><strong style="color:var(--text-primary)">Ridge / Lasso:</strong> O(N·P²) — Linear factor models with L1/L2 regularization for alpha signal discovery.</span></li>
+            </ul>
+          </div>
+          <div class="card">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-cyan);letter-spacing:2px;margin-bottom:10px;">UNSUPERVISED LEARNING</div>
+            <ul class="pc-list">
+              <li><span class="pc-icon accent-cyan">▸</span><span><strong style="color:var(--text-primary)">K-Means / DBSCAN:</strong> O(N·K·T) — Clusters market regimes (trending, mean-reverting, volatile)</span></li>
+              <li><span class="pc-icon accent-cyan">▸</span><span><strong style="color:var(--text-primary)">PCA / Autoencoder:</strong> O(N·P²) — Dimensionality reduction for factor extraction from correlated assets</span></li>
+              <li><span class="pc-icon accent-cyan">▸</span><span><strong style="color:var(--text-primary)">HMM:</strong> O(T·S²) — Hidden Markov Models detect regime transitions (bull/bear/sideways)</span></li>
+            </ul>
+          </div>
+          <div class="card card-green">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-green);letter-spacing:2px;margin-bottom:10px;">REINFORCEMENT LEARNING</div>
+            <ul class="pc-list">
+              <li><span class="pc-icon accent-green">▸</span><span><strong style="color:var(--text-primary)">DQN / PPO / SAC:</strong> Agent maximises cumulative Sharpe ratio via reward shaping</span></li>
+              <li><span class="pc-icon accent-green">▸</span><span><strong style="color:var(--text-primary)">Multi-Agent RL:</strong> Simulates competing market participants — discovers emergent strategies</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card card-gold">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-gold);letter-spacing:2px;margin-bottom:8px;">ALPHA SIGNAL SOURCES (ML-Driven)</div>
+            <div class="chart-bar-wrap">
+              <div class="cbar-row"><div class="cbar-label">Alt Data (Satellite)</div><div class="cbar-outer"><div class="cbar-inner" style="width:85%;background:var(--accent-purple);"></div></div><div class="cbar-val accent-purple">High</div></div>
+              <div class="cbar-row"><div class="cbar-label">NLP Sentiment</div><div class="cbar-outer"><div class="cbar-inner" style="width:78%;background:var(--accent-gold);"></div></div><div class="cbar-val accent-gold">High</div></div>
+              <div class="cbar-row"><div class="cbar-label">Order Flow</div><div class="cbar-outer"><div class="cbar-inner" style="width:72%;background:var(--accent-cyan);"></div></div><div class="cbar-val accent-cyan">Med</div></div>
+              <div class="cbar-row"><div class="cbar-label">Technical Features</div><div class="cbar-outer"><div class="cbar-inner" style="width:55%;background:var(--accent-green);"></div></div><div class="cbar-val accent-green">Med</div></div>
+              <div class="cbar-row"><div class="cbar-label">Macro Factors</div><div class="cbar-outer"><div class="cbar-inner" style="width:40%;background:var(--accent-red);"></div></div><div class="cbar-val accent-red">Low</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--text-muted);letter-spacing:2px;margin-bottom:8px;">KEY ML METRICS IN FINANCE</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div style="font-size:11.5px;padding:8px;background:var(--bg-card2);border-radius:6px;"><div class="accent-cyan">Sharpe Ratio</div><div class="small-text" style="font-size:10px;margin-top:3px;">Risk-adjusted return metric. Target &gt;1.5</div></div>
+              <div style="font-size:11.5px;padding:8px;background:var(--bg-card2);border-radius:6px;"><div class="accent-purple">IC (Info. Coeff.)</div><div class="small-text" style="font-size:10px;margin-top:3px;">Pearson corr of signal vs. forward return</div></div>
+              <div style="font-size:11.5px;padding:8px;background:var(--bg-card2);border-radius:6px;"><div class="accent-green">Max Drawdown</div><div class="small-text" style="font-size:10px;margin-top:3px;">Peak-to-trough loss; must be &lt;15%</div></div>
+              <div style="font-size:11.5px;padding:8px;background:var(--bg-card2);border-radius:6px;"><div class="accent-gold">Calmar Ratio</div><div class="small-text" style="font-size:10px;margin-top:3px;">Ann. return / Max drawdown</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 9 — AI TRADING 2
+  ══════════════════════════════════ -->
+  <div class="slide" id="s9">
+    <div class="slide-content">
+      <div class="section-bg-label">09</div>
+      <div class="content-header">
+        <div class="slide-tag">AI in Trading — Part II</div>
+        <div class="slide-title">Deep Learning &amp; <span class="accent-purple">LLM</span> Trading Frontiers</div>
+        <div class="h-rule"></div>
+      </div>
+
+      <div class="two-col" style="align-items:start;">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card card-purple">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-purple);letter-spacing:2px;margin-bottom:10px;">DEEP LEARNING ARCHITECTURES</div>
+            <ul class="pc-list">
+              <li><span class="pc-icon accent-purple">◆</span><span><strong style="color:var(--text-primary)">LSTM / GRU:</strong> O(T·H²) per step — Sequential price prediction, volatility forecasting. Captures long-range temporal dependencies.</span></li>
+              <li><span class="pc-icon accent-purple">◆</span><span><strong style="color:var(--text-primary)">Transformer (Temporal Fusion):</strong> O(T²·D) — Attention across time steps. Superior to RNNs for multi-horizon forecasting.</span></li>
+              <li><span class="pc-icon accent-purple">◆</span><span><strong style="color:var(--text-primary)">CNN on Candlestick Charts:</strong> O(W²·K) — Learns visual patterns (head &amp; shoulders, double-top) directly from OHLCV images.</span></li>
+              <li><span class="pc-icon accent-purple">◆</span><span><strong style="color:var(--text-primary)">Graph Neural Networks:</strong> O(E·F) — Models inter-asset dependencies as knowledge graphs for sector rotation.</span></li>
+            </ul>
+          </div>
+          <div class="card card-cyan">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-cyan);letter-spacing:2px;margin-bottom:10px;">LLM-POWERED TRADING</div>
+            <ul class="pc-list">
+              <li><span class="pc-icon accent-cyan">▸</span><span><strong style="color:var(--text-primary)">GPT-4 / Claude:</strong> Real-time earnings call parsing, SEC 10-K risk factor analysis, news sentiment scoring</span></li>
+              <li><span class="pc-icon accent-cyan">▸</span><span><strong style="color:var(--text-primary)">FinGPT / BloombergGPT:</strong> Finance-domain LLMs fine-tuned on 40B+ financial tokens for alpha signal generation</span></li>
+              <li><span class="pc-icon accent-cyan">▸</span><span><strong style="color:var(--text-primary)">LLM Agents:</strong> Autonomous agents with tool use — web browsing, code execution, order placement APIs</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card card-gold">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-gold);letter-spacing:2px;margin-bottom:10px;">AI VS TRADITIONAL ALGO — KEY DIFFERENCES</div>
+            <table style="width:100%;font-size:11.5px;border-collapse:collapse;">
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                <td style="padding:6px 0;color:var(--text-muted);width:35%">Feature Engineering</td>
+                <td style="color:var(--accent-cyan)">Traditional: Manual</td>
+                <td style="color:var(--accent-purple)">AI: Automatic</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                <td style="padding:6px 0;color:var(--text-muted)">Interpretability</td>
+                <td style="color:var(--accent-green)">High (rule-based)</td>
+                <td style="color:var(--accent-red)">Low (black box)</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                <td style="padding:6px 0;color:var(--text-muted)">Data Efficiency</td>
+                <td style="color:var(--accent-green)">High</td>
+                <td style="color:var(--accent-red)">Low (needs TBs)</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                <td style="padding:6px 0;color:var(--text-muted)">Overfitting Risk</td>
+                <td style="color:var(--accent-green)">Low</td>
+                <td style="color:var(--accent-red)">High</td>
+              </tr>
+              <tr>
+                <td style="padding:6px 0;color:var(--text-muted)">Novel Signals</td>
+                <td style="color:var(--accent-red)">Limited</td>
+                <td style="color:var(--accent-green)">Discovers automatically</td>
+              </tr>
+            </table>
+          </div>
+          <div class="card">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--text-muted);letter-spacing:2px;margin-bottom:8px;">LEADING AI QUANT FUNDS</div>
+            <div class="small-text">
+              <strong style="color:var(--text-primary)">Renaissance Technologies (Medallion Fund):</strong> ~66% annualised returns — world's most successful quant fund using ML &amp; signal processing<br><br>
+              <strong style="color:var(--text-primary)">Two Sigma:</strong> $60B AUM — Data science &amp; ML-first culture<br><br>
+              <strong style="color:var(--text-primary)">Citadel / D.E. Shaw / WorldQuant:</strong> Combined trillion+ daily trades via AI-enhanced strategies
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 10 — HUMAN INTERVENTION
+  ══════════════════════════════════ -->
+  <div class="slide" id="s10">
+    <div class="slide-content">
+      <div class="section-bg-label">10</div>
+      <div class="content-header">
+        <div class="slide-tag">Critical Analysis</div>
+        <div class="slide-title">The <span class="accent-gold">Irreplaceable</span> Human — Why Oversight Matters</div>
+        <div class="h-rule"></div>
+      </div>
+
+      <div class="two-col" style="align-items:start;">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card card-gold">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-gold);letter-spacing:2px;margin-bottom:10px;">🧠 WHAT HUMANS DO THAT ALGOS CANNOT</div>
+            <ul class="pc-list">
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Black Swan Recognition:</strong> COVID-19, Lehman collapse, 9/11 — humans can contextualize unprecedented macro shocks and halt runaway algos</span></li>
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Regime Detection:</strong> Recognizes when an algo has entered an "out-of-sample" environment where its assumptions break</span></li>
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Model Governance:</strong> Sets risk limits, position caps, drawdown kill-switches — algos don't self-govern</span></li>
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Ethical Judgment:</strong> Detects whether a strategy constitutes market manipulation or front-running</span></li>
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Qualitative Intel:</strong> Expert networks, channel checks, political risk — all require human interpretation</span></li>
+              <li><span class="pc-icon accent-gold">★</span><span><strong style="color:var(--text-primary)">Narrative Shifts:</strong> "Story stocks" (meme stocks, short squeezes) driven by social forces that algos systematically misread</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card card-red">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-red);letter-spacing:2px;margin-bottom:10px;">⚠ WHEN ALGOS FAIL WITHOUT HUMANS</div>
+            <ul class="pc-list">
+              <li><span class="pc-icon accent-red">✘</span><span><strong style="color:var(--text-primary)">2010 Flash Crash:</strong> Dow -1,000pts in 20 minutes. A single algo's sell order triggered a cascading feedback loop across 300+ algos</span></li>
+              <li><span class="pc-icon accent-red">✘</span><span><strong style="color:var(--text-primary)">Knight Capital 2012:</strong> Stale code deployed — $440M lost in 45 minutes. No human kill-switch activated fast enough</span></li>
+              <li><span class="pc-icon accent-red">✘</span><span><strong style="color:var(--text-primary)">GameStop 2021:</strong> Quant models short-positioned into a retail social-media-driven short squeeze. Unpredictable human behavior</span></li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--text-muted);letter-spacing:2px;margin-bottom:10px;">MANDATORY HUMAN CONTROLS (Regulatory)</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="badge badge-red">KILL SWITCH</span>
+                <span class="small-text">Immediate halt of all trading — mandated by SEC Rule 15c3-5</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="badge badge-gold">CIRCUIT BREAKER</span>
+                <span class="small-text">Exchange-level human-defined halts at 7%, 13%, 20% drops</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="badge badge-cyan">RISK LIMITS</span>
+                <span class="small-text">Daily loss limits, position sizing caps — set by human risk officers</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="badge badge-purple">AUDIT TRAIL</span>
+                <span class="small-text">Human-reviewable logs of every order under MiFID II & Dodd-Frank</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 11 — RISK MANAGEMENT
+  ══════════════════════════════════ -->
+  <div class="slide" id="s11">
+    <div class="slide-content">
+      <div class="section-bg-label">11</div>
+      <div class="content-header">
+        <div class="slide-tag">Risk Architecture</div>
+        <div class="slide-title">Human-in-the-Loop <span class="accent-red">Risk</span> Framework</div>
+        <div class="h-rule"></div>
+      </div>
+
+      <div class="two-col" style="align-items:start;">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card card-red">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-red);letter-spacing:2px;margin-bottom:12px;">RISK LAYER ARCHITECTURE</div>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
+              <div style="background:rgba(255,69,96,0.08);border:1px solid rgba(255,69,96,0.2);border-radius:6px;padding:10px;">
+                <div style="color:var(--accent-red);font-family:'Orbitron';font-size:9px;letter-spacing:2px;margin-bottom:4px;">LAYER 1 — ALGO (Microsecond)</div>
+                <div class="small-text">Pre-trade checks: order size limits, price bands, fat-finger filters, duplicate order detection</div>
+              </div>
+              <div style="background:rgba(255,209,102,0.08);border:1px solid rgba(255,209,102,0.2);border-radius:6px;padding:10px;">
+                <div style="color:var(--accent-gold);font-family:'Orbitron';font-size:9px;letter-spacing:2px;margin-bottom:4px;">LAYER 2 — SYSTEM (Millisecond)</div>
+                <div class="small-text">Real-time P&amp;L monitoring, VaR limits, Greeks (delta/gamma/vega), margin utilisation alerts</div>
+              </div>
+              <div style="background:rgba(0,198,255,0.08);border:1px solid rgba(0,198,255,0.2);border-radius:6px;padding:10px;">
+                <div style="color:var(--accent-cyan);font-family:'Orbitron';font-size:9px;letter-spacing:2px;margin-bottom:4px;">LAYER 3 — HUMAN (Second/Minute)</div>
+                <div class="small-text">Risk officer reviews dashboards, enforces drawdown limits, exercises kill-switch authority</div>
+              </div>
+              <div style="background:rgba(0,255,176,0.08);border:1px solid rgba(0,255,176,0.2);border-radius:6px;padding:10px;">
+                <div style="color:var(--accent-green);font-family:'Orbitron';font-size:9px;letter-spacing:2px;margin-bottom:4px;">LAYER 4 — GOVERNANCE (Daily/Weekly)</div>
+                <div class="small-text">Risk committee reviews, model validation, stress testing, regulatory reporting &amp; compliance</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card card-gold">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-gold);letter-spacing:2px;margin-bottom:12px;">KEY RISK METRICS — HUMAN SET THRESHOLDS</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:var(--text-muted)">Value at Risk (VaR 99%)</span><span class="accent-red">Max 2% AUM</span></div>
+                <div class="risk-bar"><div class="risk-fill" style="width:65%;background:linear-gradient(90deg,var(--accent-green),var(--accent-red));"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:var(--text-muted)">Max Drawdown Limit</span><span class="accent-gold">15% Hard Stop</span></div>
+                <div class="risk-bar"><div class="risk-fill" style="width:45%;background:linear-gradient(90deg,var(--accent-green),var(--accent-gold));"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:var(--text-muted)">Daily Loss Limit</span><span class="accent-cyan">0.5% NAV</span></div>
+                <div class="risk-bar"><div class="risk-fill" style="width:30%;background:var(--accent-cyan);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:var(--text-muted)">Position Concentration</span><span class="accent-purple">Max 5% per name</span></div>
+                <div class="risk-bar"><div class="risk-fill" style="width:25%;background:var(--accent-purple);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:var(--text-muted)">Leverage Ratio</span><span class="accent-green">Max 3:1</span></div>
+                <div class="risk-bar"><div class="risk-fill" style="width:50%;background:var(--accent-green);"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--text-muted);letter-spacing:2px;margin-bottom:8px;">STRESS TESTING SCENARIOS (Human-Designed)</div>
+            <div class="small-text">
+              Humans design <strong style="color:var(--text-primary)">historical scenarios</strong> (2008 GFC, 2020 COVID, 1987 Black Monday) and <strong style="color:var(--text-primary)">hypothetical scenarios</strong> (simultaneous 30% equity drop + credit freeze + currency crisis) to test algo resilience. <strong style="color:var(--accent-gold)">No algo can write its own adversarial tests.</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SLIDE 12 — CONCLUSION
+  ══════════════════════════════════ -->
+  <div class="slide" id="s12">
+    <div class="slide-content" style="justify-content:center;">
+      <div class="section-bg-label" style="font-size:140px;bottom:20px;right:20px;opacity:1;">12</div>
+
+      <div style="max-width:800px;margin:0 auto;text-align:center;position:relative;z-index:1;">
+        <div class="slide-tag" style="text-align:center;"><span class="live-dot"></span>Conclusion</div>
+
+        <div class="big-quote" style="text-align:center;margin:20px 0;">
+          "The optimal trading system is not a machine<br>
+          that <em>replaces</em> human judgment —<br>
+          it is one that <em>amplifies</em> it."
+        </div>
+
+        <div class="h-rule" style="max-width:400px;margin:24px auto;"></div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px;text-align:left;">
+          <div class="card card-cyan">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-cyan);letter-spacing:2px;margin-bottom:8px;">ALGORITHMS</div>
+            <div class="small-text">Provide speed, scale, and consistency from O(1) to O(N³). Essential for execution, arbitrage, and signal generation at machine scale.</div>
+          </div>
+          <div class="card card-purple">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-purple);letter-spacing:2px;margin-bottom:8px;">AI / ML</div>
+            <div class="small-text">Discovers non-linear alpha, processes alternative data &amp; NLP signals. LLM agents are the new frontier — but require validation frameworks.</div>
+          </div>
+          <div class="card card-gold">
+            <div style="font-family:'Orbitron';font-size:10px;color:var(--accent-gold);letter-spacing:2px;margin-bottom:8px;">HUMANS</div>
+            <div class="small-text">Define the guardrails, exercise kill-switches, interpret black swans, and bear ultimate accountability. Irreplaceable in risk governance.</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;text-align:center;padding:18px 24px;">
+          <div style="font-family:'Orbitron';font-size:11px;color:var(--accent-green);letter-spacing:3px;margin-bottom:10px;">THE GOLDEN RULE OF ALGORITHMIC TRADING</div>
+          <div class="small-text" style="font-size:13px;color:var(--text-primary);line-height:1.8;">
+            <span class="accent-cyan">Code the strategy. </span>
+            <span class="accent-purple">Train the model. </span>
+            <span class="accent-gold">Set the limits. </span>
+            <span class="accent-red">Watch the risk. </span>
+            <span class="accent-green">Trust the human.</span>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;font-size:10px;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;">
+          Press ← → or click arrows to navigate &nbsp;|&nbsp; Computer Science &amp; Finance Symposium 2025
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /deck -->
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+  let animating = false;
+
+  const $cur = document.getElementById('cur');
+  const $tot = document.getElementById('tot');
+  const $bar = document.getElementById('progress-bar');
+  const $dots = document.getElementById('nav-dots');
+
+  $tot.textContent = String(total).padStart(2,'0');
+
+  // Build dots
+  slides.forEach((_,i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i===0?' active':'');
+    d.addEventListener('click', () => goTo(i));
+    $dots.appendChild(d);
+  });
+
+  function updateUI() {
+    $cur.textContent = String(current+1).padStart(2,'0');
+    $bar.style.width = ((current+1)/total*100)+'%';
+    document.querySelectorAll('.dot').forEach((d,i) => {
+      d.classList.toggle('active', i===current);
+    });
+  }
+
+  function goTo(idx) {
+    if (animating || idx === current || idx < 0 || idx >= total) return;
+    animating = true;
+    const prev = slides[current];
+    prev.classList.add('exit');
+    prev.classList.remove('active');
+    setTimeout(() => prev.classList.remove('exit'), 500);
+
+    current = idx;
+    const next = slides[current];
+    next.classList.add('active');
+    updateUI();
+    setTimeout(() => { animating = false; }, 500);
+  }
+
+  document.getElementById('btn-prev').addEventListener('click', () => goTo(current-1));
+  document.getElementById('btn-next').addEventListener('click', () => goTo(current+1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') goTo(current+1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   goTo(current-1);
+  });
+
+  // Touch swipe
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', e => {
+    const dx = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(dx) > 50) goTo(dx > 0 ? current+1 : current-1);
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
